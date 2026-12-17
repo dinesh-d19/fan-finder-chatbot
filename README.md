@@ -1,5 +1,7 @@
 # Acme Fan Finder
 
+> **Portfolio copy.** Built by me for a real internal workflow. Company names, contacts, branding and data have been replaced with placeholders ("Acme", example domains, sample data).
+
 A product chatbot for example-fans.com. Answers questions like *"fans with
 pullchain"*, *"fans for bedroom under 20000"*, *"fans without light"* with a
 complete, accurate product list in about a second.
