@@ -1,0 +1,1040 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FanIQ · Acme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#ffffff; --bg2:#faf7f2; --panel:#ffffff; --ink:#3a2e2b; --muted:#8a7f74;
+    --line:#eae4da; --accent:#3a2e2b; --chip:#f4efe7; --glow:#b87333;
+    --think:#4a3e35;
+    --bronze:linear-gradient(135deg,#b87333,#d4af37);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;color:var(--ink);min-height:100vh;background:#ffffff;
+       font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:768px;margin:0 auto;padding:2rem 1rem 10rem}
+
+  /* ---------- welcome hero: logo, line, prompts as one block ---------- */
+  .hero{padding-top:9vh}
+  .hero{--logoW:46px}
+  .hero .sub{font-size:.95rem;margin-top:9px}
+  .hero .wordmark{font-size:2.9rem}
+  .hero .logo{width:46px;height:46px}
+  .hero .examples{margin-top:34px}
+  /* Once the conversation starts the hero shrinks to a plain header. The class
+     goes on .hero itself rather than an ancestor -- fewer ways for the cascade
+     to surprise us. */
+  /* Fixed, not sticky: a sticky header is trapped inside its parent's content
+     box, so .wrap's 10rem bottom padding tore it off the top at the end of the
+     page. Fixed escapes that entirely. */
+  .hero.compact{position:fixed;top:0;left:0;right:0;z-index:15;
+       padding:0 1rem 6px;border:0;box-shadow:none;
+       /* solid behind its own text -- otherwise the conversation scrolls
+          through the header and the two overlap */
+       background:#ffffff}
+  /* the fade lives below the bar, so there is no divider and nothing shows
+     through the header itself */
+  .hero.compact::after{content:"";position:absolute;left:0;right:0;top:100%;
+       height:22px;pointer-events:none;
+       background:linear-gradient(to bottom,#ffffff,rgba(255,255,255,0))}
+  .hero.compact > *{max-width:768px;margin-left:auto;margin-right:auto}
+  /* the conversation starts below the bar; height is measured at runtime */
+  .wrap.hasheader{padding-top:var(--headerH,86px)}
+  .hero.compact .wordmark{font-size:1.7rem}
+  .hero.compact .logo{width:31px;height:31px}
+  .hero.compact{--logoW:31px}
+  .hero.compact .sub{font-size:.875rem;margin-top:3px}
+  .hero.compact header{padding:12px 0 4px}
+  header{padding:18px 0 8px}
+  h1{margin:0;display:flex;align-items:center;gap:11px;font-weight:600}
+  /* multi-colour wordmark, rounded sans, lifted off the page a little */
+  .wordmark{font-family:'Fredoka','Quicksand','Nunito',system-ui,sans-serif;
+            font-weight:600;font-size:1.72rem;letter-spacing:-.005em;line-height:1}
+  .wordmark .fan{color:#3a2e2b}
+  .wordmark .iq{background:var(--bronze);
+                -webkit-background-clip:text;background-clip:text;
+                -webkit-text-fill-color:transparent;color:transparent}
+  /* ---- interactive ceiling-fan logo ---- */
+  .logo{display:inline-flex;width:31px;height:31px;color:var(--think);
+        cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .logo svg{width:100%;height:100%;overflow:visible}
+  .logo .hub{fill:currentColor}
+  .logo #fan-blades ellipse{fill:currentColor;opacity:.9}
+  .logo .chain-line{stroke:currentColor;stroke-width:1.1;opacity:.7;
+                    stroke-linecap:round}
+  .logo .bead{fill:currentColor;opacity:.75}
+  .logo .knob{fill:currentColor;opacity:.9}
+
+  /* The chain is pulled once on load and the blades then turn for the life of
+     the page. Origin pinned to the hub (20,16) so nothing wobbles. */
+  #fan-blades{transform-box:view-box;transform-origin:20px 16px;
+              will-change:transform}
+  .logo.running #fan-blades{animation:spin 2.8s linear infinite}
+  @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+  .logo.autopull #pull-chain{animation:autoPullChain .72s cubic-bezier(.26,1.5,.44,1)}
+  @keyframes autoPullChain{
+    0%  {transform:translateY(0)}
+    28% {transform:translateY(3.6px)}
+    58% {transform:translateY(-1.1px)}
+    80% {transform:translateY(.45px)}
+    100%{transform:translateY(0)}
+  }
+
+  /* the chain is tugged, springs back */
+  #pull-chain{transform-box:view-box;transform-origin:24px 18px}
+  .logo:hover #pull-chain,
+  .logo.tug   #pull-chain{animation:pullTug .62s cubic-bezier(.28,1.5,.45,1)}
+  @keyframes pullTug{
+    0%  {transform:translateY(0)}
+    32% {transform:translateY(3.2px)}
+    62% {transform:translateY(-.9px)}
+    82% {transform:translateY(.4px)}
+    100%{transform:translateY(0)}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .logo:hover #pull-chain,.logo.tug #pull-chain,
+    .logo.autopull #pull-chain{animation:none}
+    .logo.running #fan-blades{animation:spin 12s linear infinite}
+    .swirl{animation:spin 3s linear infinite}
+  }
+  /* indent to the wordmark's left edge: logo width + the h1 gap */
+  .sub{font-family:'Inter',ui-sans-serif,system-ui,-apple-system,sans-serif;
+       font-size:.875rem;font-weight:500;letter-spacing:.02em;
+       color:#6b5e52;margin-top:6px;
+       padding-left:calc(var(--logoW,31px) + 11px)}
+  .msg{margin:26px 0}
+  .bubble{white-space:pre-wrap}
+  /* the person's question sits in a soft chip, right-aligned */
+  .me{display:flex;justify-content:flex-end}
+  .me .bubble{background:var(--chip);border:1px solid transparent;
+              padding:11px 17px;border-radius:18px 18px 4px 18px;
+              max-width:75%;font-size:.96rem;color:var(--ink)}
+  /* the answer is plain prose on the page -- no box, no border */
+  .bot .bubble{font-size:1.02rem;line-height:1.72;max-width:68ch}
+  .bot .bubble .cursor{display:inline-block;width:2px;height:1.05em;
+              background:var(--ink);opacity:.5;vertical-align:-2px;margin-left:1px;
+              animation:blink 1s step-end infinite}
+  @keyframes blink{50%{opacity:0}}
+  /* products scroll sideways, the way Rufus presents them */
+  /* the track scrolls, but the scrollbar itself is hidden -- arrows do the work */
+  .carousel{position:relative;margin-top:16px}
+  .cards{display:flex;gap:12px;overflow-x:auto;scroll-behavior:smooth;
+         scroll-snap-type:x proximity;padding:2px 2px 10px;
+         scrollbar-width:none;-ms-overflow-style:none}
+  .cards::-webkit-scrollbar{display:none}
+
+  .nav{position:absolute;top:50%;transform:translateY(-50%);
+       width:32px;height:32px;border-radius:50%;
+       background:rgba(255,255,255,.85);
+       -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+       border:1px solid #e2d9cd;color:#4a3e35;
+       box-shadow:0 1px 3px rgba(58,46,43,.12);
+       display:grid;place-items:center;cursor:pointer;
+       font-size:19px;line-height:1;padding:0 0 2px;
+       opacity:0;pointer-events:none;transition:opacity .2s ease;z-index:4}
+  .nav.l{left:-4px}
+  .nav.r{right:-4px}
+  /* only on hover, and only when there is somewhere to scroll */
+  .carousel:hover .nav.can{opacity:1;pointer-events:auto}
+  .carousel.scrolling .nav.can{opacity:1;pointer-events:auto}
+  .nav:hover{background:#ffffff;box-shadow:0 3px 8px rgba(58,46,43,.18)}
+  @media (hover:none){ .nav{display:none} }   /* touch devices just swipe */
+  /* Borderless white: elevation separates the card from the chat ground, so
+     no outline is needed. */
+  .card{background:#ffffff;border:none;border-radius:14px;padding:0;
+        display:flex;flex-direction:column;gap:0;flex:0 0 190px;scroll-snap-align:start;
+        overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.05);
+        transition:box-shadow .18s ease,transform .18s ease}
+  .card:hover{box-shadow:0 8px 28px rgba(0,0,0,.08)}
+  /* The source is cropped to its artwork now, so `cover` in a square tile
+     would clip the blade tips off the sides. `contain` shows the whole fan;
+     the warm ground matches the detail banner. */
+  /* The tile's ground is set per product in JS to the shot's own ground, so
+     the image blends instead of sitting on a tinted rectangle. */
+  .thumb{width:100%;aspect-ratio:1/1;object-fit:contain;background:#ffffff;
+         display:block;padding:6px;box-sizing:border-box}
+  .cbody{padding:11px 12px 13px;display:flex;flex-direction:column;gap:6px}
+  /* the detail answer stays a full-width panel, not a carousel tile */
+  .cards.one{display:block}
+  .card.detail{flex:1 1 auto}
+  .card.detail .thumb{aspect-ratio:16/9}
+  .card a{color:inherit;text-decoration:none;font-weight:600;line-height:1.3}
+  .card a:hover{text-decoration:underline}
+  .price{font-variant-numeric:tabular-nums;font-weight:600;font-size:.94rem}
+  .badges{display:flex;flex-wrap:wrap;gap:5px}
+  .b{font-size:.69rem;padding:2px 7px;border-radius:20px;background:var(--chip);color:var(--muted);
+     white-space:nowrap}
+
+  /* ---- BD detail card -------------------------------------------------
+     Budget: the whole card must fit a 100% zoom viewport without scrolling.
+     At 860px tall that means roughly 520px, spent as
+       image 150 + header 44 + pills 34 + grid 3 rows + extras 34 + footer 56.
+     max-height is the safety net, not the plan: the grid scrolls inside the
+     card rather than the page, so nothing is ever cut off under the composer. */
+  .card.detail{background:#ffffff;border:none;
+               box-shadow:0 4px 20px rgba(0,0,0,.05);
+               max-height:calc(100vh - 180px);overflow:hidden}
+  .card.detail .cbody{padding:0;gap:0;min-height:0;display:flex;
+                      flex-direction:column;overflow:hidden}
+  /* Full-bleed image header. The product shots are portrait (400x500) on a
+     white ground with the tagline baked in; `cover` in a wide box cropped the
+     blades off the top, and a small boxed thumbnail wasted the width. The
+     wrapper owns the height so the <img> can size itself naturally inside it.
+     multiply drops the shot's white ground onto the card's, so there is no
+     visible plate around the fan. */
+  /* background is set per product in JS: the shots sit on one of seven
+     tints, not on white, and multiply against white returns the source
+     unchanged -- so a fixed white ground would EXPOSE the tint, not hide it.
+     Painting the container in the shot's own ground makes it disappear. */
+  .cimg{width:100%;max-height:220px;height:220px;background:#ffffff;
+        display:flex;align-items:center;justify-content:center;
+        overflow:hidden;flex:0 0 auto;box-sizing:border-box}
+  /* The source is now cropped to its artwork, so filling the height leaves no
+     letterbox above or below. Stretching it to the full card width would mean
+     `cover`, which on a 1.25:1 image in a 3.3:1 banner shows only the top
+     third -- the crop bug this replaced. */
+  .cimg img{height:100%;width:auto;max-width:100%;object-fit:contain;
+            object-position:center;display:block}
+  /* No mix-blend-mode here. multiply only hides a light ground when the
+     backdrop is white -- and against white it returns the source unchanged,
+     so the tint would still show. Now that the container is painted in the
+     shot's OWN ground, multiply would darken that area (245x245/255 = 235)
+     and draw back the rectangle it was meant to remove. Matching the colour
+     is what makes it disappear. */
+  .chead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;
+         gap:4px 14px;padding:9px 14px 8px;border-bottom:1px solid #f0f0f0;flex:0 0 auto}
+  .chead .cname{font-size:1.02rem;font-weight:700;letter-spacing:-.01em;
+                line-height:1.25;color:#3a2e2b;text-decoration:none}
+  .chead .cname:hover{text-decoration:underline}
+  .chead .cprice{font-size:1.02rem;font-weight:700;font-variant-numeric:tabular-nums;
+                 color:#3a2e2b;white-space:nowrap}
+  .cpills{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px 0;flex:0 0 auto}
+  .cpills .b{font-size:.7rem;padding:3px 9px;background:#f4efe7;color:#5d5046;
+             border:1px solid #e8e0d4;font-weight:500}
+  /* Fixed 3x3: the nine numbers a rep is asked for, nothing else. */
+  .cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+         gap:1px;background:#f0f0f0;margin:8px 0 0;border-top:1px solid #f0f0f0;
+         min-height:0;overflow-y:auto}
+  .cgrid .cell{background:#ffffff;padding:6px 14px 7px;min-width:0}
+  .cgrid dt{font-size:.63rem;text-transform:uppercase;letter-spacing:.05em;
+            color:#8a7d70;font-weight:600;margin:0 0 1px}
+  .cgrid dd{margin:0;font-size:.82rem;color:#3a2e2b;line-height:1.3;
+            font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  /* Best for / In the box are prose, not metrics -- folded away by default
+     so they cost one line instead of four. */
+  .cmore{border-top:1px solid #f0f0f0;flex:0 0 auto;background:#ffffff}
+  .cmore summary{list-style:none;cursor:pointer;padding:7px 14px;
+                 font-size:.74rem;color:#8a7d70;font-weight:600;
+                 letter-spacing:.03em;text-transform:uppercase;
+                 display:flex;align-items:center;gap:6px}
+  .cmore summary::-webkit-details-marker{display:none}
+  .cmore summary::after{content:'\25BE';font-size:.7rem;transition:transform .18s}
+  .cmore[open] summary::after{transform:rotate(180deg)}
+  .cmore summary:hover{color:#5d5046}
+  .cmore .mbody{padding:0 14px 9px;display:grid;gap:5px}
+  .cmore .mrow{font-size:.8rem;color:#3a2e2b;line-height:1.35}
+  .cmore .mrow b{color:#8a7d70;font-weight:600;font-size:.7rem;
+                 text-transform:uppercase;letter-spacing:.04em;margin-right:5px}
+  .cfoot{display:flex;flex-wrap:wrap;gap:7px;padding:9px 14px 10px;
+         border-top:1px solid #f0f0f0;background:#ffffff;flex:0 0 auto}
+  .cbtn{font-size:.8rem;font-weight:500;padding:7px 14px;border-radius:999px;
+        border:1px solid #e2dbd0;background:#ffffff;color:#3a2e2b;cursor:pointer;
+        display:inline-flex;align-items:center;gap:7px;text-decoration:none;
+        transition:transform .16s ease,box-shadow .16s ease,border-color .16s}
+  .cbtn:hover{transform:translateY(-1px);border-color:#d6cbb9;
+              box-shadow:0 6px 14px rgba(58,46,43,.09)}
+  .cbtn:active{transform:translateY(0)}
+  .cbtn.primary{background:linear-gradient(135deg,#b87333,#d4af37);
+                border-color:transparent;color:#ffffff;font-weight:600}
+  .cbtn.primary:hover{box-shadow:0 6px 16px rgba(184,115,51,.28)}
+  .cbtn.done{border-color:#9fbf9f;color:#3f6b3f;background:#f3f9f3}
+  /* Short viewports (laptops at 100% zoom) get a shorter banner first --
+     the image is the cheapest thing to give up. */
+  /* Short viewports (laptops at 100% zoom) get a shorter banner first --
+     the image is the cheapest thing to give up, and the whole card still has
+     to clear the composer. */
+  /* The product shots are 4:5 portrait, so in a wide short banner `contain`
+     is height-bound: taller box = visibly bigger fan. Spend the extra height
+     only where the viewport can afford it, since the card still has to clear
+     the composer. */
+  @media (max-height:820px){ .cimg{height:180px} }
+  @media (max-height:740px){ .cimg{height:145px} }
+  @media (max-height:660px){ .cimg{height:110px} }
+  @media (max-width:760px){
+    .cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:430px){
+    .cgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .cbtn{flex:1 1 auto;justify-content:center}
+  }
+  /* follow-up suggestions under each answer */
+  .sugg{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .sg,.ex{font-size:.88rem;padding:10px 18px;border-radius:999px;
+          border:1px solid #e2dbd0;background:#ffffff;color:#3a2e2b;
+          cursor:pointer;box-shadow:0 1px 2px rgba(58,46,43,.04);
+          transition:transform .18s ease,box-shadow .18s ease,border-color .18s}
+  .sg:hover,.ex:hover{transform:translateY(-2px);border-color:#d6cbb9;
+          box-shadow:0 8px 18px rgba(58,46,43,.10)}
+  .sg:active,.ex:active{transform:translateY(0)}
+  .meta{font-size:.78rem;color:var(--muted)}
+  form{position:fixed;left:0;right:0;bottom:0;padding:18px 22px 22px;
+       background:linear-gradient(to top, #ffffff 58%, rgba(255,255,255,0));
+       pointer-events:none}
+  .row{max-width:768px;margin:0 auto;display:flex;align-items:center;gap:10px;
+       pointer-events:auto;
+       background:#ffffff;border:1px solid #e2d9cd;border-radius:999px;
+       padding:8px 8px 8px 22px;
+       box-shadow:0 10px 30px rgba(0,0,0,.08);
+       transition:border-color .18s, box-shadow .18s}
+  .row:focus-within{border-color:#cbbda6;
+       box-shadow:0 14px 36px rgba(58,46,43,.13)}
+  input{flex:1 1 0;min-width:0;padding:13px 0;border:0;outline:0;
+        background:transparent;color:#3a2e2b;font-size:1rem}
+  input::placeholder{color:var(--muted);opacity:.75}
+  button{width:44px;height:44px;flex:0 0 44px;border:0;border-radius:50%;
+         background:var(--bronze);color:#fff;cursor:pointer;
+         box-shadow:0 3px 10px rgba(184,115,51,.32);
+         display:grid;place-items:center;transition:transform .12s, opacity .18s}
+  button svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.1;
+             stroke-linecap:round;stroke-linejoin:round}
+  button:hover:not(:disabled){transform:scale(1.06);
+         box-shadow:0 5px 16px rgba(184,115,51,.42)}
+  button:active:not(:disabled){transform:scale(.94)}
+  button:disabled{opacity:.35;cursor:default}
+  .examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .note{font-size:.75rem;color:var(--muted);margin-top:8px}
+  .card.detail{grid-column:1/-1}
+  .spec{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:.83rem;margin-top:4px}
+  .spec dt{color:var(--muted)}
+  .spec dd{margin:0}
+  /* thinking: an airflow swirl -- reads as processing, not as the brand mark */
+  .fanwait{display:inline-flex;align-items:center;gap:9px;
+           color:var(--glow);min-height:1.6em}
+  .fanwait svg{width:18px;height:18px;flex:0 0 18px;opacity:.82;overflow:visible}
+  .swirl{transform-box:view-box;transform-origin:12px 12px;
+         animation:spin 1.1s linear infinite;will-change:transform}
+  .swirl path{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round}
+  .swirl path:nth-child(2){opacity:.64}
+  .swirl path:nth-child(3){opacity:.36}
+  .fanwait .status{font-size:.82rem;color:var(--think);opacity:.7}
+  .slow{font-size:.75rem;color:var(--muted);margin-top:6px}
+  /* cards ease in one after another rather than all at once */
+  .card{animation:rise .34s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){
+    .card,.cursor,.mark .blades{animation:none}
+    .swirl{animation:spin 3s linear infinite}
+  }
+  /* ---------------- phones ---------------- */
+  @media (max-width:640px){
+    .wrap{padding:1rem .9rem 7rem}
+    /* the hero's 9vh top offset reads as a dead gap on a short screen */
+    .hero{padding-top:1.25rem}
+    .hero.compact{padding-bottom:8px}
+    .hero.compact header{padding:9px 0 3px}
+    .hero.compact .sub{display:none}   /* the tagline is not worth the height */
+    .hero .wordmark{font-size:2rem}
+    .hero .logo{width:34px;height:34px}
+    .hero .sub{font-size:.95rem;max-width:none}
+    .hero .examples{margin-top:20px;gap:7px}
+    .sg,.ex{font-size:.83rem;padding:8px 14px}
+
+    .msg{margin:20px 0}
+    .me .bubble{max-width:88%}
+    .bot .bubble{font-size:.98rem;line-height:1.66}
+    .card{flex:0 0 158px}
+    .cards.single{grid-template-columns:1fr}
+
+    form{padding:10px 12px 14px}
+    .row{padding:5px 5px 5px 16px;gap:6px;border-radius:26px}
+    /* 16px keeps iOS from zooming the page when the field is focused */
+    input{font-size:16px;padding:11px 0}
+    button{width:38px;height:38px;flex:0 0 38px}
+    button svg{width:16px;height:16px}
+  }
+  @media (max-width:360px){
+    .wrap{padding:.85rem .7rem 6.5rem}
+    .hero .wordmark{font-size:1.75rem}
+    .row{padding-left:14px}
+  }
+
+  .banner{font-size:.8rem;padding:9px 12px;border:1px solid var(--line);border-radius:9px;
+          background:var(--chip);color:var(--muted);margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap" id="wrap">
+  <div class="hero" id="hero">
+  <header>
+    <h1><span class="logo" id="logo" role="button" tabindex="0"
+              aria-label="FanIQ — pull the chain">
+      <svg viewBox="0 0 40 40">
+        <!-- blades, hub and chain only -- no mount, no downrod -->
+        <g id="fan-blades">
+          <ellipse cx="20" cy="9.2" rx="3.4" ry="6.6"/>
+          <ellipse cx="20" cy="9.2" rx="3.4" ry="6.6" transform="rotate(120 20 16)"/>
+          <ellipse cx="20" cy="9.2" rx="3.4" ry="6.6" transform="rotate(240 20 16)"/>
+        </g>
+        <!-- static: motor hub -->
+        <circle class="hub" cx="20" cy="16" r="3"/>
+        <!-- the pull chain -->
+        <g id="pull-chain">
+          <path class="chain-line" d="M24 18.4 V29.2"/>
+          <circle class="bead" cx="24" cy="21.2" r=".85"/>
+          <circle class="bead" cx="24" cy="24" r=".85"/>
+          <circle class="bead" cx="24" cy="26.8" r=".85"/>
+          <circle class="knob" cx="24" cy="31" r="1.9"/>
+        </g>
+      </svg>
+    </span><span class="wordmark"><span class="fan">Fan</span><span class="iq">IQ</span></span></h1>
+    <div class="sub">Your 24/7 Fan Assistant</div>
+  </header>
+
+  <div class="examples" id="examples">
+    <div class="ex">fans with pullchain</div>
+    <div class="ex">fans for the bedroom</div>
+    <div class="ex">fans without light</div>
+    <div class="ex">BLDC fans for the living room</div>
+    <div class="ex">what's new?</div>
+    </div>
+  </div>
+
+  <div id="mode"></div>
+  <div id="thread"></div>
+</div>
+
+<form id="form">
+  <div class="row">
+    <input id="q" placeholder="Ask FanIQ about any fan..." autocomplete="off">
+    <button id="send" aria-label="Ask">
+      <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </button>
+  </div>
+</form>
+
+<script>
+const thread = document.getElementById('thread');
+const form = document.getElementById('form');
+const input = document.getElementById('q');
+const send = document.getElementById('send');
+// Carries the previous turn's filter so follow-ups refine instead of restart.
+let active = null;
+
+fetch('./health').then(r => r.json()).then(h => {
+  if (h.mode !== 'offline') return;
+  const d = document.createElement('div');
+  d.className = 'banner';
+  d.textContent = 'Offline demo mode — FanIQ is matching by keyword, so unusual '
+    + 'phrasing may not be understood. Set ANTHROPIC_API_KEY and restart for full '
+    + 'language understanding.';
+  document.getElementById('mode').appendChild(d);
+}).catch(()=>{});
+
+const rupee = n => '\u20B9' + Number(n).toLocaleString('en-IN');
+
+// On load the chain is pulled once and the fan starts, the way a real one does.
+// The blades then turn for as long as the page is open; the airflow swirl in the
+// reply area is what signals FanIQ actually working.
+const logo = document.getElementById('logo');
+let burstTimer = null;
+function tugChain(){
+  logo.classList.remove('tug');
+  void logo.offsetWidth;              // restart the animation
+  logo.classList.add('tug');
+  clearTimeout(burstTimer);
+  burstTimer = setTimeout(() => logo.classList.remove('tug'), 700);
+}
+// Pull the chain, then start the fan a beat before the chain settles.
+// Plain timers, not requestAnimationFrame: rAF is suspended in a background
+// tab, so the fan would never start for anyone who opened this in a new tab.
+function startFan(){
+  logo.classList.add('autopull');
+  setTimeout(() => logo.classList.add('running'), 380);
+  setTimeout(() => logo.classList.remove('autopull'), 760);
+}
+startFan();
+
+logo.addEventListener('click', tugChain);
+logo.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tugChain(); }
+});
+
+function bubble(who, text){
+  const m = document.createElement('div');
+  m.className = 'msg ' + who;
+  m.innerHTML = `<div class="bubble"></div>`;
+  m.querySelector('.bubble').textContent = text;
+  thread.appendChild(m);
+  return m;
+}
+
+function badges(p, full){
+  const out = [];
+  // No sweep pill on the detail card: SWEEP is the first cell of the specs
+  // grid immediately below, and saying it twice wasted a badge and a glance.
+  if (p.blades) out.push(p.blades + ' blades');
+  if (p.pullchain) out.push('pull chain');
+  if (p.remote === 'included') out.push('remote included');
+  else if (p.remote === 'optional') out.push('remote optional');
+  if (p.light === 'included') out.push('light');
+  else if (p.light === 'optional') out.push('light optional');
+  else out.push('no light');
+  out.push(p.bldc ? 'BLDC motor' : 'AC motor');
+  return out;
+}
+
+/* "1321 mm - (52'')" -> '52" (1321 mm)'. Several sizes -> the range. */
+function sweepLabel(p){
+  const raw = String(p.sweeps || '');
+  const mm = [...raw.matchAll(/(\d{3,4})\s*mm/gi)].map(m => Number(m[1]));
+  if (!mm.length) return '';
+  const inch = n => Math.round(n / 25.4);
+  if (mm.length === 1) return inch(mm[0]) + '\u2033 (' + mm[0] + ' mm)';
+  const lo = Math.min(...mm), hi = Math.max(...mm);
+  return inch(lo) + '\u2013' + inch(hi) + '\u2033 (' + lo + '\u2013' + hi + ' mm)';
+}
+
+// Stream the answer the way a person reads it -- word by word, with a caret
+// while it is still writing. Driven by elapsed time rather than a timer count,
+// so the pace stays right even when the browser throttles timers.
+function revealLines(el, text){
+  return new Promise(resolve => {
+    const tokens = String(text).match(/\s+|\S+/g) || [];
+    const perSec = tokens.length > 120 ? 120 : 70;   // tokens per second
+    el.textContent = '';
+    const caret = document.createElement('span');
+    caret.className = 'cursor';
+    el.appendChild(caret);
+
+    const t0 = performance.now();
+    let shown = 0;
+    const nearBottom = () =>
+      window.innerHeight + window.scrollY >= document.body.scrollHeight - 160;
+
+    (function frame(){
+      const want = Math.min(
+        tokens.length,
+        Math.ceil((performance.now() - t0) / 1000 * perSec)
+      );
+      if (want > shown){
+        shown = want;
+        caret.remove();
+        el.textContent = tokens.slice(0, shown).join('');
+        el.appendChild(caret);
+        if (nearBottom()) window.scrollTo(0, document.body.scrollHeight);
+      }
+      if (shown >= tokens.length){
+        caret.remove();
+        return resolve();
+      }
+      // setTimeout rather than requestAnimationFrame: rAF is suspended entirely
+      // in a hidden tab, which would stall the answer (and the cards behind it)
+      // until the reader came back. A hidden tab throttles this to ~1s instead,
+      // and the elapsed-time maths above simply catches up.
+      setTimeout(frame, 16);
+    })();
+  });
+}
+
+function specRow(dl, k, v){
+  if (!v) return;
+  const dt = document.createElement('dt'); dt.textContent = k;
+  const dd = document.createElement('dd'); dd.textContent = v;
+  dl.append(dt, dd);
+}
+
+/* The BD detail card. The card IS the spec sheet -- name and price first,
+   headline tags next, then the numbers a rep is actually asked for in a
+   scannable grid, and the two actions they need at the bottom. */
+function buildDetailCard(body, p){
+  const head = document.createElement('div');
+  head.className = 'chead';
+  const name = document.createElement('a');
+  name.className = 'cname';
+  name.href = p.url; name.target = '_blank'; name.rel = 'noopener';
+  name.textContent = p.title;
+  const price = document.createElement('div');
+  price.className = 'cprice';
+  price.textContent = priceLabel(p);
+  head.append(name, price);
+
+  const pills = document.createElement('div');
+  pills.className = 'cpills';
+  for (const b of badges(p, true)){
+    const s = document.createElement('span');
+    s.className = 'b'; s.textContent = b;
+    pills.appendChild(s);
+  }
+
+  /* Fixed 3x3. Always nine cells in the same order, so a rep's eye learns
+     where to look; a missing spec shows a dash rather than reflowing the grid
+     and moving everything else. */
+  const grid = document.createElement('dl');
+  grid.className = 'cgrid';
+  const METRICS = [
+    ['Sweep',    sweepLabel(p) || p.sweeps],
+    ['Airflow',  p.airflow],
+    ['Motor',    p.motor],
+    ['Power',    p.watts],
+    ['Blades',   p.blades ? String(p.blades) : ''],
+    ['Height',   p.height],
+    ['Material', p.blade_material],
+    ['Finish',   p.blade_colour || p.colors],
+    ['Housing',  p.housing],
+  ];
+  for (const [label, value] of METRICS){
+    const c = document.createElement('div');
+    c.className = 'cell';
+    const dt = document.createElement('dt'); dt.textContent = label;
+    const dd = document.createElement('dd');
+    dd.textContent = value || '\u2014';
+    if (!value) dd.style.color = '#c3b8ab';
+    c.append(dt, dd);
+    grid.appendChild(c);
+  }
+
+  /* Best for / In the box / light kit / noise are prose, not metrics. Folded
+     away they cost one line instead of four, and <details> needs no JS. */
+  const extras = [
+    ['Best for',   (p.rooms_raw || []).join(', ')],
+    ['In the box', (p.accessories || []).join(', ')],
+    ['Light kit',  p.light_kit],
+    ['Ceiling',    p.ceiling_note],
+    ['Noise',      p.noise_level],
+  ].filter(([, v]) => v);
+
+  let more = null;
+  if (extras.length){
+    more = document.createElement('details');
+    more.className = 'cmore';
+    const sum = document.createElement('summary');
+    sum.textContent = 'Suitability & what\u2019s included';
+    const mb = document.createElement('div');
+    mb.className = 'mbody';
+    for (const [label, value] of extras){
+      const row = document.createElement('div');
+      row.className = 'mrow';
+      const b = document.createElement('b'); b.textContent = label;
+      row.append(b, document.createTextNode(value));
+      mb.appendChild(row);
+    }
+    more.append(sum, mb);
+  }
+
+  const foot = document.createElement('div');
+  foot.className = 'cfoot';
+  const copy = document.createElement('button');
+  copy.type = 'button';
+  copy.className = 'cbtn primary';
+  copy.textContent = 'Copy Client Summary';
+  copy.addEventListener('click', () => copySummary(p, copy));
+  const view = document.createElement('a');
+  view.className = 'cbtn';
+  view.href = p.url; view.target = '_blank'; view.rel = 'noopener';
+  view.textContent = 'View Details';
+  foot.append(copy, view);
+
+  body.append(head, pills, grid);
+  if (more) body.appendChild(more);
+  body.appendChild(foot);
+}
+
+function priceLabel(p){
+  return p.price_min === p.price_max
+    ? rupee(p.price_min)
+    : rupee(p.price_min) + ' \u2013 ' + rupee(p.price_max);
+}
+
+/* A summary a rep can paste straight into WhatsApp or an email. Plain text
+   only -- no markdown, because neither renders it. */
+function clientSummary(p){
+  const lines = [p.title, priceLabel(p), ''];
+  const add = (label, value) => { if (value) lines.push(label + ': ' + value); };
+  add('Sweep', p.sweeps);
+  add('Blades', p.blades ? String(p.blades) : '');
+  add('Motor', p.motor);
+  add('Power', p.watts);
+  add('Airflow', p.airflow);
+  add('Blade material', p.blade_material);
+  add('Finish', p.blade_colour || p.colors);
+  add('Light', p.light === 'included' ? 'included'
+             : p.light === 'optional' ? 'optional' : 'no light');
+  add('Remote', p.remote === 'included' ? 'included in the box'
+              : p.remote === 'optional' ? 'can be added' : 'not available');
+  add('Pull chain', p.pullchain ? 'yes' : '');
+  add('Best for', (p.rooms_raw || []).join(', '));
+  lines.push('', p.url);
+  return lines.join('\n');
+}
+
+async function copySummary(p, btn){
+  const text = clientSummary(p);
+  const done = () => {
+    const original = btn.textContent;
+    btn.textContent = 'Copied';
+    btn.classList.add('done');
+    setTimeout(() => { btn.textContent = original; btn.classList.remove('done'); }, 1800);
+  };
+  try {
+    // navigator.clipboard needs a secure context; localhost counts, and the
+    // Shopify embed is https. The textarea path covers everything else.
+    await navigator.clipboard.writeText(text);
+    done();
+  } catch (e) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      done();
+    } catch (e2) {
+      btn.textContent = 'Press Ctrl+C';
+      setTimeout(() => { btn.textContent = 'Copy Client Summary'; }, 2200);
+    }
+  }
+}
+
+// Build one card. Split out of renderCards so "Show all" can add the rest
+// into the SAME carousel instead of starting a new answer below it.
+function buildCard(p, idx, isDetail){
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.style.animationDelay = Math.min(idx * 45, 600) + 'ms';
+  if (p.image){
+    const img = document.createElement('img');
+    img.className = 'thumb'; img.src = p.image; img.alt = p.title;
+    if (p.image_bg) img.style.background = p.image_bg;
+    img.loading = 'lazy';
+    img.addEventListener('error', () => img.remove());
+    el.appendChild(img);
+  }
+  const body = document.createElement('div');
+  body.className = 'cbody';
+  const a = document.createElement('a');
+  a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p.title;
+  const price = document.createElement('div');
+  price.className = 'price';
+  price.textContent = p.price_min === p.price_max
+    ? rupee(p.price_min) : rupee(p.price_min) + ' – ' + rupee(p.price_max);
+  const bs = document.createElement('div');
+  bs.className = 'badges';
+  for (const b of badges(p)){
+    const s = document.createElement('span'); s.className = 'b'; s.textContent = b; bs.appendChild(s);
+  }
+  if (isDetail){
+    el.classList.add('detail');
+    // the detail image gets a sized wrapper; the bare <img> the loop added
+    // above is a carousel-tile thumbnail and is replaced here
+    const bare = el.querySelector('.thumb');
+    if (bare){
+      const wrap = document.createElement('div');
+      wrap.className = 'cimg';
+      // The shot's own ground, so the flat area behind the fan blends
+      // into the container instead of reading as a tinted panel.
+      if (p.image_bg) wrap.style.background = p.image_bg;
+      bare.classList.remove('thumb');
+      // The detail image IS the answer, so it must not wait for a scroll --
+      // lazy loading left it blank whenever the card landed below the fold.
+      bare.loading = 'eager';
+      bare.decoding = 'async';
+      bare.replaceWith(wrap);
+      wrap.appendChild(bare);
+    }
+    buildDetailCard(body, p);
+    el.appendChild(body);
+    // This used to `continue` the loop that renderCards ran; buildCard
+    // makes one card, so the detail card is simply the finished one.
+    return el;
+  }
+  body.append(a, price, bs);
+  el.appendChild(body);
+  if (p.matched_sweep || p.sweeps){
+    const m = document.createElement('div');
+    m.className = 'meta';
+    // When a size filter is running, show the size that matched rather than
+    // every size the fan comes in -- otherwise a 72" figure shows up under
+    // a "32-42 inch" recommendation.
+    m.textContent = p.matched_sweep || p.sweeps;
+    if (p.matched_sweep) m.title = 'Also available in: ' + p.sweeps;
+    body.appendChild(m);
+  }
+  return el;
+}
+
+
+function appendCards(grid, products, isDetail){
+  if (!grid) return;
+  let idx = grid.children.length;
+  for (const p of products) grid.appendChild(buildCard(p, idx++, isDetail));
+}
+
+
+function renderCards(products, isDetail){
+  if (!products.length) return null;
+  const grid = document.createElement('div');
+  grid.className = 'cards' + (isDetail ? ' one' : '');
+  appendCards(grid, products, isDetail);
+  if (isDetail){ thread.appendChild(grid); return grid; }
+
+  // horizontal track gets its own arrows
+  const box = document.createElement('div');
+  box.className = 'carousel';
+  const left = document.createElement('div');
+  left.className = 'nav l'; left.textContent = '\u2039';
+  left.setAttribute('aria-label', 'Scroll left');
+  const right = document.createElement('div');
+  right.className = 'nav r'; right.textContent = '\u203A';
+  right.setAttribute('aria-label', 'Scroll right');
+  box.append(left, grid, right);
+  thread.appendChild(box);
+
+  // an arrow only appears when there is room to move that way
+  const sync = () => {
+    const max = grid.scrollWidth - grid.clientWidth;
+    left.classList.toggle('can', grid.scrollLeft > 4);
+    right.classList.toggle('can', grid.scrollLeft < max - 4);
+  };
+  left.addEventListener('click', () => grid.scrollBy({left:-260, behavior:'smooth'}));
+  right.addEventListener('click', () => grid.scrollBy({left: 260, behavior:'smooth'}));
+
+  let t = null;
+  grid.addEventListener('scroll', () => {
+    sync();
+    // also reveal them briefly during a drag or swipe
+    box.classList.add('scrolling');
+    clearTimeout(t);
+    t = setTimeout(() => box.classList.remove('scrolling'), 900);
+  });
+  window.addEventListener('resize', sync);
+  sync();
+  // images arriving late change the track width
+  grid.querySelectorAll('img').forEach(img =>
+    img.addEventListener('load', sync, {once:true}));
+  grid.addEventListener('cards-added', sync);
+  return grid;
+}
+
+
+/* Ask the server without putting anything on screen.
+
+   ask() narrates: it adds the question as a bubble and the answer as another.
+   Expanding a list is not a new question -- it is more of the answer already
+   there -- so it needs the reply without the narration. */
+async function fetchAnswer(question, activeState){
+  const r = await fetch('./chat', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({question, active: carryable(activeState)})
+  });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+/* Only known fields travel between turns. The server whitelists too, but
+   trimming here keeps the request small and means a stale key left in a long
+   session can never reach the parser. */
+// Must match FULL_LIST_CHOICE in bot.py.
+const EXPAND_LABEL = 'Expand full list';
+
+const CARRYABLE = new Set([
+  'room','has_pullchain','remote','light','is_bldc','summer_winter',
+  'price_min','price_max','sweep_min_mm','sweep_max_mm','blades','blades_min',
+  'product_type','is_new','colour','category','connectivity','extra',
+  'watt_max','watt_min','material','series','colour_not','extra_not','cfm_min',
+  'sort','want_all','_last_product',
+  // Holds a list request while the customer picks text or cards. Without it
+  // here the choice arrives with no question attached, and the bot answers
+  // the words "List (text names only)" instead.
+  '_pending_list',
+  // Their answer to that question, so it is asked once per conversation.
+  '_layout'
+]);
+// NOTE: this mirrors CARRYABLE in app.py. A field added there and not here is
+// silently dropped on the way back up.
+function carryable(a){
+  if (!a || typeof a !== 'object') return null;
+  const out = {};
+  for (const k of Object.keys(a))
+    if (CARRYABLE.has(k) && a[k] !== null && a[k] !== undefined) out[k] = a[k];
+  return Object.keys(out).length ? out : null;
+}
+
+let inflight = false;   // a chip click bypasses the form, so guard here too
+let askSeq = 0;         // only the newest request may write to the page
+
+async function ask(question){
+  // send.disabled only guards the form. Suggestion chips and "Show all" call
+  // ask() directly, so during a slow answer a click started a SECOND request:
+  // two reveal animations at once, cards appended out of order, and `active`
+  // left holding whichever reply happened to land last.
+  if (inflight) return;
+  inflight = true;
+  // the hero is the welcome state; it shrinks to a header once we're talking
+  const heroEl = document.getElementById('hero');
+  // hide the prompt chips FIRST, then measure -- otherwise the reserved space
+  // includes them and the conversation starts hundreds of pixels down
+  document.getElementById('examples').style.display = 'none';
+  if (!heroEl.classList.contains('compact')){
+    heroEl.classList.add('compact');
+    document.getElementById('wrap').classList.add('hasheader');
+    const setH = () => document.documentElement.style.setProperty(
+      '--headerH', heroEl.offsetHeight + 'px');
+    setH();
+    window.addEventListener('resize', setH);
+  }
+  bubble('me', question);
+  const pending = bubble('bot', '');
+  const pb = pending.querySelector('.bubble');
+  pb.innerHTML =
+    '<span class="fanwait">'
+    + '<svg viewBox="0 0 24 24" aria-hidden="true">'
+    +   '<g class="swirl">'          // three tapering airflow arms
+    +     '<path d="M12 12 C12.4 7.6 15.2 5.4 18.6 6.4"/>'
+    +     '<path d="M12 12 C12.4 7.6 15.2 5.4 18.6 6.4" transform="rotate(120 12 12)"/>'
+    +     '<path d="M12 12 C12.4 7.6 15.2 5.4 18.6 6.4" transform="rotate(240 12 12)"/>'
+    +   '</g>'
+    + '</svg>'
+    + '<span class="status"></span>'
+    + '</span>';
+  send.disabled = true;
+  // Most answers are instant; only unusual phrasing reaches the model. Say so
+  // if it runs long, so a slow answer never reads as a broken one.
+  const tick = setTimeout(() => {
+    const s = pb.querySelector('.status');
+    if (s) s.textContent = 'Still looking — this one needs a closer read…';
+  }, 6000);
+  const seq = ++askSeq;
+  try{
+    const r = await fetch('./chat', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({question, active: carryable(active)})
+    });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    clearTimeout(tick);
+    // A late reply from a superseded request must not render or touch state.
+    if (seq !== askSeq){ pending.remove(); return; }
+    // A detail answer has no text: the card carries it all. An empty bubble
+    // would just be a blank gap above the card.
+    if (!String(data.reply || '').trim()) pending.remove();
+    await revealLines(pb, data.reply);
+    active = data.active || null;   // server decides what carries forward
+    let grid = null;
+    try {
+      grid = renderCards(data.products, data.detail);
+    } catch (err) {
+      // The answer is already on screen. Losing the cards is a much smaller
+      // failure than replacing a correct reply with "something went wrong",
+      // which is what a single shared try/catch used to do.
+      console.error('card render failed', err);
+    }
+    // The chip row is rebuilt after an in-place expand, so it is a function.
+    const showChips = (labels, state) => {
+      const old = thread.querySelector('.sugg.live');
+      if (old) old.remove();
+      if (!labels || !labels.length) return;
+      const s = document.createElement('div');
+      s.className = 'sugg live';
+      for (const label of labels){
+        const c = document.createElement('div');
+        c.className = 'sg';
+        c.textContent = label;
+        c.addEventListener('click', async () => {
+          // Expanding is not a new question. It is the rest of the answer
+          // already on screen, so it replaces that text in place instead of
+          // starting another turn.
+          if (label === EXPAND_LABEL){
+            c.textContent = 'Loading\u2026';
+            try {
+              const full = await fetchAnswer(label, state);
+              pb.textContent = full.reply;
+              showChips((full.suggestions || []).filter(x => x !== EXPAND_LABEL),
+                        full.active);
+            } catch (err) {
+              console.error('expand failed', err);
+              c.textContent = label;
+            }
+            return;
+          }
+          s.remove();
+          ask(label);
+        });
+        s.appendChild(c);
+      }
+      thread.appendChild(s);
+    };
+    showChips(data.suggestions, data.active);
+    // A text list carries its own "Expand full list" chip, so the generic
+    // "Show all N" would be the same offer twice.
+    if (!data.text_list && data.total > data.products.length){
+      const more = document.createElement('div');
+      more.className = 'ex';
+      more.style.marginTop = '10px';
+      more.textContent = `Show all ${data.total}`;
+      more.addEventListener('click', async () => {
+        // Same idea as Expand: append the rest into the carousel that is
+        // already here, rather than repeating the whole answer below it.
+        more.textContent = 'Loading\u2026';
+        try {
+          const full = await fetchAnswer('show me all ' + question, active);
+          const extra = (full.products || []).slice(data.products.length);
+          if (grid && extra.length){
+            appendCards(grid, extra);
+            grid.dispatchEvent(new Event('cards-added'));
+            more.remove();
+          } else {
+            more.remove();
+            ask('show me all ' + question);   // nothing to add in place
+          }
+        } catch (err) {
+          console.error('show all failed', err);
+          more.remove();
+          ask('show me all ' + question);
+        }
+      });
+      thread.appendChild(more);
+    }
+    if (data.needs_human){
+      const n = document.createElement('div');
+      n.className = 'note';
+      n.textContent = 'Logged so we can add this detail to the catalogue.';
+      thread.appendChild(n);
+    }
+  }catch(e){
+    clearTimeout(tick);
+    // Only a genuine transport failure reaches here now.
+    console.error('chat request failed', e);
+    pending.querySelector('.bubble').textContent = navigator.onLine === false
+      ? 'You appear to be offline. I\u2019ll be here when the connection is back.'
+      : 'I couldn\u2019t reach the catalogue just then. Try that once more.';
+  }finally{
+    inflight = false;
+    send.disabled = false;
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+}
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const q = input.value.trim();
+  if (!q) return;
+  input.value = '';
+  ask(q);
+});
+
+document.querySelectorAll('.ex').forEach(el =>
+  el.addEventListener('click', () => ask(el.textContent)));
+</script>
+</body>
+</html>

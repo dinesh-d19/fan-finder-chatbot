@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+logs/*.log
+logs/*.jsonl
+data/*.tmp
+data/*.bak
+.env
+
+# Generated: the question bank and its embedding index. Rebuild with
+#   python dataset_generator.py && python semantic_router.py --rebuild
+data/question_index.npz
+data/catalog_index.npz
+data/pages/
